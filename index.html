@@ -1,0 +1,552 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#211044">
+<title>Briantrack — Quiz Battle</title>
+<style>
+:root{color-scheme:dark;--bg:#160d2d;--panel:#251747;--panel2:#33215c;--ink:#fff8df;--muted:#c9bddf;--purple:#9b65ff;--orange:#ff9b32;--green:#31d49a;--red:#ff5964;--line:#5b477f}
+:root.light{color-scheme:light;--bg:#fff4cf;--panel:#fff;--panel2:#f1e7ff;--ink:#211239;--muted:#665a79;--purple:#7838e8;--orange:#ef7900;--green:#087d59;--red:#c8293c;--line:#c8b8df}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(circle at 10% 10%,color-mix(in srgb,var(--purple) 22%,transparent),transparent 32%),radial-gradient(circle at 90% 80%,color-mix(in srgb,var(--orange) 15%,transparent),transparent 30%),var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+button,input,select{font:inherit}
+button{border:2px solid var(--ink);border-radius:12px;background:var(--panel2);color:var(--ink);font-weight:750;padding:13px 16px;cursor:pointer;box-shadow:3px 3px 0 var(--line);transition:transform .15s,filter .15s}
+button:hover:not(:disabled){transform:translateY(-2px);filter:brightness(1.12)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--orange);outline-offset:3px}
+button:disabled{opacity:.48;cursor:not-allowed}
+input,select{width:100%;padding:12px 14px;border:2px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink)}
+.app{width:min(100% - 28px,760px);margin:0 auto;padding:20px 0 42px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{font-size:clamp(2.5rem,10vw,4.8rem);font-weight:1000;letter-spacing:-.07em;line-height:1.05;text-align:center;margin:24px 0 8px;text-shadow:3px 3px 0 var(--orange),6px 6px 0 var(--purple)}
+.tag{text-align:center;color:var(--muted);margin:0 0 24px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px;margin:14px 0;box-shadow:0 12px 35px #0002}
+h2{margin:0 0 14px;font-size:1.35rem}
+h3{margin:0 0 8px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.stack{display:grid;gap:10px}
+.row{display:flex;gap:12px;align-items:center}
+.row>*{flex:1;min-width:0}
+.muted{color:var(--muted)}
+.small{font-size:.9rem}
+.topic{min-height:62px;background:linear-gradient(135deg,var(--purple),#5931a5);color:white}
+.topic:nth-child(even){background:linear-gradient(135deg,var(--orange),#b34d13);color:#211239}
+.primary{background:var(--orange);color:#211239}
+.secondary{background:transparent}
+.danger{background:var(--red);color:white}
+.scoreboard{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.score{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px;text-align:center}
+.score strong{display:block;font-size:1.45rem}
+.score.active{outline:3px solid var(--orange)}
+.meta{display:flex;justify-content:space-between;gap:12px;color:var(--muted);font-weight:700}
+.timer{font-size:1.5rem;color:var(--orange);font-variant-numeric:tabular-nums}
+.question{font-size:clamp(1.35rem,5vw,2rem);line-height:1.25;text-align:center;padding:24px 10px;margin:8px 0}
+.option{min-height:58px;text-align:left}
+.option.correct{background:var(--green);color:#08251d}
+.option.wrong{background:var(--red);color:white}
+.message{min-height:28px;text-align:center;font-weight:750;color:var(--orange)}
+.power{font-size:.9rem;padding:10px 8px}
+.hidden{display:none!important}
+#multiplayer .panel{margin-top:0}#multiplayer .room-code{font-size:2rem;letter-spacing:.18em;font-weight:900;text-align:center;color:var(--orange)}#multiplayer .player-list{display:grid;gap:7px}#multiplayer .player{padding:9px 12px;border-radius:10px;background:var(--panel2)}#multiplayer .status{color:var(--green);font-weight:700}.footer{text-align:center;color:var(--muted);font-size:.82rem;margin-top:24px}
+@media(max-width:520px){.grid{grid-template-columns:1fr}.panel{padding:16px}.row{gap:8px}.power{font-size:.8rem}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <div class="top"><span class="muted small">PYTHON · JAVA · AI & DATA SCIENCE</span><button class="secondary" id="themeBtn" type="button" aria-label="Toggle light and dark theme">☀️ Theme</button></div>
+  <header><h1 class="brand">BRIANTRACK</h1><p class="tag">A fast-paced quiz battle. Pick a topic and prove your skills.</p></header>
+  <section id="multiplayer"></section><section id="screen"></section>
+  <p class="footer">Briantrack · Runs locally in your browser · No account required</p>
+</div>
+<script>
+const bank = {
+Python:`Immutable type?|tuple|list|dict|set
+7//2 is?|3|3.5|4|1
+7%3 is?|1|2|3|0
+2**3 is?|8|6|9|5
+Keyword to define a function?|def|func|fun|define
+Comment symbol?|#|//|--|;
+Type of 3.0?|float|int|str|double
+Type of input() result?|str|int|float|bool
+Add item to list end?|append()|add()|push()|put()
+Length of "quiz"?|4|3|5|2
+First list index?|0|1|-1|2
+Last item of list a?|a[-1]|a[0]|a[len(a)]|a.end
+Empty dict?|{}|[]|()|set()
+Empty set?|set()|{}|[]|()
+Handles exceptions?|except|catch|rescue|error
+Always runs after try?|finally|else|pass|end
+Does nothing?|pass|skip|none|void
+Exits a loop?|break|exit|stop|continue
+Skips to next iteration?|continue|break|pass|next
+range(3) gives?|0,1,2|1,2,3|0,1,2,3|3
+"ab"*2 is?|abab|aabb|ab2|Error
+bool("") is?|False|True|None|Error
+Constructor method?|__init__|__new_obj__|__main__|__start__
+Instance reference name by convention?|self|this|me|obj
+Anonymous function keyword?|lambda|anon|def|inline
+Import keyword?|import|include|using|require
+Package installer?|pip|npm|maven|apt-java
+Value meaning nothing?|None|null|nil|void
+Logical AND?|and|&&|AND|+
+Equality operator?|==|=|===|eq
+Uppercase method?|upper()|toUpper()|caps()|big()
+Split a string method?|split()|cut()|break()|slice()
+Join list of strings?|sep.join(list)|list.join(sep)|list+sep|concat()
+Remove last list item?|pop()|drop()|delete()|cut()
+Sorted copy function?|sorted()|sort()|order()|arrange()
+Open file for reading mode?|r|w|a|x
+Context manager keyword?|with|using|open|as
+Generator keyword?|yield|return|emit|give
+max([2,9,4])?|9|2|4|15
+sum([1,2,3])?|6|123|3|5
+abs(-5)?|5|-5|0|25
+int("12")+1?|13|121|"121"|Error
+"Python"[0:2]?|Py|Pyt|yt|P
+Reverse string s?|s[::-1]|s.reverse()|s[-1]|reverse[s]
+Decorator symbol?|@|&|$|%
+Python file extension?|.py|.pt|.python|.pyt
+Python creator?|Guido van Rossum|James Gosling|Dennis Ritchie|Bjarne Stroustrup
+Loop over items?|for x in a|foreach a as x|for(x:a)|loop a
+dict method for key-value pairs?|items()|pairs()|entries()|all()
+isinstance(True, int)?|True|False|Error|None`,
+Java:`Not a primitive?|String|int|char|boolean
+Class inheritance keyword?|extends|implements|inherits|super
+Interface keyword for a class?|implements|extends|uses|imports
+Bytecode runs on?|JVM|BIOS|Compiler|Editor
+Compiler command?|javac|java|jar|jdb
+Source file extension?|.java|.class|.jv|.jar
+Compiled file extension?|.class|.java|.exe|.obj
+First array index?|0|1|-1|2
+Creator of Java?|James Gosling|Guido van Rossum|Dennis Ritchie|Brendan Eich
+Entry method?|main|start|init|run
+Size of int in bits?|32|16|64|8
+Size of long in bits?|64|32|16|128
+Size of char in bits?|16|8|32|4
+Size of byte in bits?|8|4|16|32
+Constant keyword?|final|const|static|fixed
+Belongs to class, not object?|static|final|this|new
+Creates an object?|new|create|make|alloc
+Refers to current object?|this|self|me|super
+Refers to parent class?|super|parent|base|this
+Default int field value?|0|null|1|-1
+Default boolean field value?|false|true|null|0
+Default object field value?|null|0|""|false
+Array length?|arr.length|arr.length()|arr.size()|len(arr)
+String length?|s.length()|s.length|s.size()|len(s)
+Compare string content?|equals()|==|=|same()
+Mutable string class?|StringBuilder|String|Character|Text
+No duplicates collection?|HashSet|ArrayList|LinkedList|Vector
+Key-value collection?|HashMap|ArrayList|HashSet|Stack
+LIFO class?|Stack|Queue|HashMap|TreeSet
+Resizable array class?|ArrayList|Array|HashMap|TreeMap
+Root of all classes?|Object|Class|Root|Main
+Handles exceptions?|catch|except|rescue|handle
+Always runs after try?|finally|final|finalize|else
+Throws an exception explicitly?|throw|raise|throws|error
+Declares possible exceptions?|throws|throw|catch|raises
+Exits a loop?|break|exit|stop|continue
+Same name, different parameters?|Overloading|Overriding|Hiding|Casting
+Subclass redefines method?|Overriding|Overloading|Casting|Boxing
+Hiding data with private fields?|Encapsulation|Inheritance|Recursion|Compilation
+Cannot be instantiated?|abstract class|final class|public class|inner class
+Cannot be subclassed?|final class|abstract class|public class|static method
+Most restrictive access?|private|public|protected|default
+Frees unused memory?|Garbage collector|Compiler|Debugger|Loader
+7/2 with ints?|3|3.5|4|1
+"1"+2+3 gives?|123|6|15|Error
+Wrapper for int?|Integer|Int|Number32|IntObj
+Thread start method?|start()|go()|begin()|init()
+Auto-imported package?|java.lang|java.util|java.io|java.net
+Runs at least once?|do-while|while|for|if
+Single line comment?|//|#|--|<!--`,
+"AI & DS":`Supervised algorithm?|Linear regression|K-means|PCA|Apriori
+Clustering algorithm?|K-means|Logistic regression|Naive Bayes|Linear regression
+Dimensionality reduction?|PCA|KNN|Apriori|SVM
+Association rule mining?|Apriori|PCA|K-means|CNN
+Memorising training data?|Overfitting|Underfitting|Scaling|Sampling
+Model too simple?|Underfitting|Overfitting|Boosting|Encoding
+DataFrame library?|pandas|flask|pygame|tkinter
+Numeric array library?|NumPy|Django|BeautifulSoup|Kivy
+Plotting library?|Matplotlib|Requests|Flask|pytest
+Median of 2,9,4?|4|5|9|2
+Mean of 2,4,6?|4|6|3|12
+Mode of 1,2,2,3?|2|1|3|1.5
+CNNs mainly handle?|Images|Sorting|Routing|Encryption
+RNNs mainly handle?|Sequences|Static tables|Encryption|Disk storage
+NLP deals with?|Language|Networking|Graphics cards|Databases
+Father of AI term?|John McCarthy|Alan Kay|Tim Berners-Lee|Linus Torvalds
+Test of machine intelligence?|Turing test|Unit test|T-test|Stress test
+BFS uses?|Queue|Stack|Heap|Tree
+DFS uses?|Stack|Queue|Hash table|Heap
+A* uses cost plus?|Heuristic|Random value|Depth only|Node count
+Reward-based learning?|Reinforcement|Supervised|Unsupervised|Transfer
+Labelled data is used in?|Supervised learning|Clustering|PCA|Association
+Predicting house price is?|Regression|Classification|Clustering|Ranking
+Spam detection is?|Classification|Regression|Clustering|Sorting
+Sigmoid output range?|0 to 1|-1 to 1|0 to 100|Any number
+ReLU of -3?|0|3|-3|1
+Minimises loss step by step?|Gradient descent|Binary search|Hashing|Recursion
+One pass over training data?|Epoch|Batch|Layer|Token
+Splits of data to evaluate?|Train and test|Read and write|Push and pop|Client and server
+Repeated train-test folds?|Cross-validation|Normalisation|Augmentation|Encoding
+TP/(TP+FP) is?|Precision|Recall|Accuracy|F1
+TP/(TP+FN) is?|Recall|Precision|Accuracy|Error rate
+Harmonic mean of precision and recall?|F1 score|AUC|RMSE|R squared
+Table of prediction results?|Confusion matrix|Heat sink|Truth table|Pivot key
+Many decision trees?|Random forest|K-means|Linear regression|PCA
+SVM maximises?|Margin|Loss|Depth|Error
+KNN decides using?|Nearest neighbours|Random guess|A single rule|Gradient only
+Naive Bayes assumes?|Feature independence|Linear output|No labels|One feature
+Square root of variance?|Standard deviation|Mean|Range|Median
+Chart for distribution?|Histogram|Flowchart|Gantt chart|Org chart
+Encoding categories as 0/1 columns?|One-hot|Huffman|ASCII|Base64
+Language for database queries?|SQL|HTML|CSS|XML
+Basic neural network unit?|Neuron|Pixel|Packet|Thread
+Error sent backwards through network?|Backpropagation|Broadcasting|Bootstrapping|Indexing
+Transformers rely on?|Attention|Bubble sort|Linked lists|Cookies
+LLM stands for?|Large Language Model|Long Logic Machine|Linear Learning Method|Local Log Manager
+Removing or filling bad data?|Data cleaning|Data mining|Data hiding|Data typing
+Rule-based AI advisor?|Expert system|Operating system|File system|Build system
+Very large datasets term?|Big data|Cache|Firmware|Metadata
+Extreme value far from others?|Outlier|Median|Label|Feature`};
+const screen=document.getElementById('screen');
+window.BRIANTRACK_BANK = bank;
+const $=s=>screen.querySelector(s);
+const shuffle=a=>{const x=[...a];for(let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]]}return x};
+let names=['Team Nova','Team Blaze'],solo=false,questions=[],index=0,scores=[0,0],turn=null,tried=[],left=0,timer=null,finished=false,doubleFor=null,used=[{},{}],topic='';
+let audioCtx=null;
+function beep(freq=650){try{audioCtx=audioCtx||new(window.AudioContext||window.webkitAudioContext)();const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.frequency.value=freq;g.gain.value=.06;o.connect(g).connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+.13)}catch(e){}}
+function stopClock(){if(timer){clearInterval(timer);timer=null}}
+function home(){
+ stopClock();finished=true;turn=null;
+ screen.innerHTML=`<section class="panel stack">
+ <h2>Set up your game</h2>
+ <label class="stack small">Player / Team 1 name<input id="name1" maxlength="18" value="${escapeHtml(names[0])}"></label>
+ <label class="stack small" id="name2label">Player / Team 2 name<input id="name2" maxlength="18" value="${escapeHtml(names[1])}"></label>
+ <label class="row"><input id="solo" type="checkbox" style="width:22px;height:22px;flex:0 0 auto" ${solo?'checked':''}> <span>Solo play</span></label>
+ <p class="muted small">Solo: answer 15 questions against the clock. Team battle: buzz in with A or L, or tap your team button.</p>
+ </section><section class="panel"><h2>Choose a topic</h2><div class="grid" id="topics"></div></section>`;
+ const soloInput=$('#solo'),label=$('#name2label');
+ soloInput.addEventListener('change',()=>{label.classList.toggle('hidden',soloInput.checked)});
+ label.classList.toggle('hidden',soloInput.checked);
+ for(const key of Object.keys(bank)){const b=document.createElement('button');b.className='topic';b.textContent=key;b.onclick=()=>start(key);$('#topics').append(b)}
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function start(key){
+ topic=key;names=[$('#name1').value.trim()||'Team 1',$('#name2').value.trim()||'Team 2'];solo=$('#solo').checked;
+ questions=shuffle(bank[key].trim().split('\n')).slice(0,15);index=0;scores=[0,0];used=[{},{}];nextQuestion();
+}
+function scoreMarkup(){return `<div class="scoreboard">${names.slice(0,solo?1:2).map((name,i)=>`<div class="score ${turn===i?'active':''}"><span>${escapeHtml(name)}</span><strong id="score${i}">${scores[i]}</strong></div>`).join('')}</div>`}
+function updateScores(){scores.forEach((v,i)=>{const e=$('#score'+i);if(e)e.textContent=v});screen.querySelectorAll('.score').forEach((e,i)=>e.classList.toggle('active',turn===i))}
+function nextQuestion(){
+ stopClock();finished=false;turn=null;tried=[];doubleFor=null;used=[{},{}];
+ if(index>=questions.length){endGame();return}
+ const [q,correct,...wrong]=questions[index].split('|');
+ screen.innerHTML=`${scoreMarkup()}<section class="panel">
+ <div class="meta"><span>${escapeHtml(topic)} · Question ${index+1}/15</span><span>Time: <b class="timer" id="time">15</b>s</span></div>
+ <h2 class="question">${escapeHtml(q)}</h2><p class="message" id="message">${solo?'Choose your answer before time runs out.':'First team to buzz gets to answer.'}</p>
+ <div class="grid" id="options"></div>
+ <div class="row ${solo?'hidden':''}" id="buzzers"><button class="primary" id="buzz0">🔔 A · ${escapeHtml(names[0])}</button><button id="buzz1">🔔 L · ${escapeHtml(names[1])}</button></div>
+ <div class="grid" id="powers"></div>
+ <div class="row"><button class="secondary" id="quit">Exit game</button><button class="secondary" id="skip">Skip question</button></div>
+ </section>`;
+ shuffle([correct,...wrong]).forEach((choice,i)=>{const b=document.createElement('button');b.className='option';b.textContent=String.fromCharCode(65+i)+'. '+choice;b.dataset.answer=choice;b.disabled=!solo;b.onclick=()=>answer(b,correct);$('#options').append(b)});
+ $('#buzz0')?.addEventListener('click',()=>buzz(0));$('#buzz1')?.addEventListener('click',()=>buzz(1));
+ $('#quit').onclick=home;$('#skip').onclick=()=>reveal('Question skipped. No points awarded.');
+ addPowers(correct);
+ if(solo){turn=0;setOptions(true);clock(15,()=>reveal('Time is up!'));updateScores()}
+ else clock(15,()=>reveal('Time is up! No points awarded.'));
+}
+function clock(seconds,onEnd){stopClock();left=seconds;const e=$('#time');if(e)e.textContent=left;timer=setInterval(()=>{left--;const t=$('#time');if(t)t.textContent=left;if(left<=0){stopClock();onEnd()}},1000)}
+function buzz(i){
+ if(finished||turn!==null||tried.includes(i))return;
+ turn=i;beep(700);$('#message').textContent=names[i]+' has the buzzer! Answer now.';
+ $('#buzzers').classList.add('hidden');setOptions(true);clock(10,()=>miss());
+ updateScores();
+}
+function setOptions(enabled){screen.querySelectorAll('.option').forEach(b=>{b.disabled=!enabled})}
+function answer(button,correct){
+ if(finished||turn===null||button.disabled)return;
+ stopClock();
+ if(button.dataset.answer===correct){
+  const gain=100+Math.max(0,left)*5;
+  scores[turn]+=gain*(doubleFor===turn?2:1);
+  beep(950);reveal('Correct! '+names[turn]+' earns '+gain*(doubleFor===turn?2:1)+' points.');
+ }else{
+  button.classList.add('wrong');button.disabled=true;miss();
+ }
+}
+function miss(){
+ if(finished)return;
+ const failed=turn;tried.push(failed);if(!solo)scores[failed]=Math.max(0,scores[failed]-50);
+ turn=null;updateScores();
+ if(solo||tried.length>=2){reveal('No points this question.');return}
+ $('#message').textContent='Incorrect! '+names[1-failed]+' gets a steal chance.';
+ $('#buzzers').classList.remove('hidden');
+ $('#buzz0').disabled=tried.includes(0);$('#buzz1').disabled=tried.includes(1);
+ setOptions(false);clock(8,()=>reveal('Steal chance expired. No points awarded.'));
+}
+function reveal(message){
+ if(finished)return;finished=true;stopClock();
+ const correct=questions[index].split('|')[1];
+ $('#message').textContent=message;
+ $('#buzzers').classList.add('hidden');
+ screen.querySelectorAll('.option').forEach(b=>{b.disabled=true;if(b.dataset.answer===correct)b.classList.add('correct')});
+ updateScores();
+ const next=document.createElement('button');next.className='primary';next.textContent=index===14?'View results':'Next question →';next.onclick=()=>{index++;nextQuestion()};$('#options').after(next);
+}
+function addPowers(correct){
+ const holder=$('#powers');
+ const add=(label,key,fn)=>{const b=document.createElement('button');b.className='power secondary';b.textContent=label;b.onclick=()=>{if(finished||turn===null||used[turn][key])return;used[turn][key]=true;b.disabled=true;fn()};holder.append(b)};
+ add('⚡ Double points','double',()=>{doubleFor=turn;$('#message').textContent='Double points activated for this answer!';beep(800)});
+ add('✂️ 50:50','half',()=>{const wrongButtons=shuffle([...screen.querySelectorAll('.option')].filter(b=>b.dataset.answer!==correct&&!b.disabled)).slice(0,2);wrongButtons.forEach(b=>{b.disabled=true;b.classList.add('hidden')});beep(500)});
+ if(!solo)add('🦹 Steal 100','steal',()=>{scores[turn]+=100;updateScores();$('#message').textContent=names[turn]+' steals 100 points!';beep(1100)});
+}
+function endGame(){
+ stopClock();finished=true;
+ const winner=solo?names[0]:(scores[0]===scores[1]?'It’s a tie!':names[scores[0]>scores[1]?0:1]+' wins!');
+ screen.innerHTML=`<section class="panel" style="text-align:center"><h2>🏆 ${escapeHtml(winner)}</h2><p class="muted">${escapeHtml(topic)} · 15 questions completed</p><div class="scoreboard">${names.slice(0,solo?1:2).map((n,i)=>`<div class="score"><span>${escapeHtml(n)}</span><strong>${scores[i]}</strong></div>`).join('')}</div><div class="stack" style="margin-top:18px"><button class="primary" id="again">Play again</button><button class="secondary" id="back">Choose another topic</button></div></section>`;
+ $('#again').onclick=()=>start(topic);$('#back').onclick=home;beep(1000);
+}
+document.addEventListener('keydown',e=>{
+ if(e.target.matches('input,select,textarea,button'))return;
+ if(e.key.toLowerCase()==='a')buzz(0);
+ if(e.key.toLowerCase()==='l')buzz(1);
+});
+document.getElementById('themeBtn').onclick=()=>{document.documentElement.classList.toggle('light');localStorage.setItem('briantrack-theme',document.documentElement.classList.contains('light')?'light':'dark')};
+if(localStorage.getItem('briantrack-theme')==='light')document.documentElement.classList.add('light');
+home();
+</script>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-app.js";
+import { getAuth, signInAnonymously, setPersistence, browserSessionPersistence } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-auth.js";
+import { getDatabase, ref, set, get, update, onValue, runTransaction, serverTimestamp, onDisconnect } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDLfg5ka6TRbRjenhzEiDJiNNu30Bdx47U",
+  authDomain: "briantrack-87e7a.firebaseapp.com",
+  databaseURL: "https://briantrack-87e7a-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "briantrack-87e7a",
+  appId: "1:808425671532:web:737a995b945b153ca04149"
+};
+
+const QUESTION_MS = 15000, REVEAL_MS = 3000;
+const mount = document.getElementById("multiplayer");
+const localScreen = document.getElementById("screen");
+const bank = window.BRIANTRACK_BANK || {};
+let db, uid, activeCode = "", activeName = "", roomUnsub = null, room = null;
+let offset = 0, revealSince = 0, revealKey = "", selectedTopic = "", busy = false;
+
+const safe = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $ = s => mount.querySelector(s);
+const now = () => Date.now() + offset;
+const at = path => ref(db, `rooms/${activeCode}${path ? "/" + path : ""}`);
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const message = text => { const el = $("#mpMessage"); if (el) el.textContent = text; };
+const playerList = () => Object.entries(room?.players || {}).filter(([, p]) => p.name);
+
+function showError(err) {
+  console.error(err);
+  const text = String(err?.code || "") + " " + String(err?.message || "");
+  if (/permission.denied/i.test(text)) message("Database permission denied. Check Realtime Database Rules in Firebase Console.");
+  else if (/admin-restricted|operation-not-allowed|configuration-not-found/i.test(text)) message("Enable Anonymous sign-in: Firebase Console > Authentication > Sign-in method.");
+  else message(err?.message || "Something went wrong. Check your connection and try again.");
+}
+
+function renderEntry(status) {
+  mount.innerHTML = `<section class="panel stack">
+   <h2>🌐 Multiplayer room</h2>
+   <p class="muted small">Play live with friends on different devices. Create a room or join with a 6-digit code.</p>
+   <label class="stack small">Your player name<input id="mpName" maxlength="18" placeholder="Enter your name" value="${safe(activeName)}"></label>
+   <div class="row"><button class="primary" id="createRoom" ${uid ? "" : "disabled"}>＋ Create room</button><button id="showJoin">Join room</button></div>
+   <div id="joinArea" class="stack hidden"><label class="stack small">Room code<input id="joinCode" inputmode="numeric" maxlength="6" placeholder="6-digit code"></label><button id="joinRoom" ${uid ? "" : "disabled"}>Join game</button></div>
+   <p id="mpMessage" class="message" role="status">${safe(status)}</p>
+  </section>`;
+  $("#showJoin").onclick = () => $("#joinArea").classList.toggle("hidden");
+  $("#createRoom").onclick = () => once(createRoom);
+  $("#joinRoom").onclick = () => once(() => joinRoom($("#joinCode").value.trim()));
+}
+async function once(fn) {
+  if (busy) return;
+  busy = true;
+  try { await fn(); } catch (e) { showError(e); } finally { busy = false; }
+}
+
+async function connect() {
+  const web = /^https?:$/.test(location.protocol);
+ const hint = "Multiplayer needs a web link (https). Upload this file to GitHub Pages or Netlify and open that link.";
+ renderEntry(web ? "Connecting to multiplayer…" : hint);
+ setTimeout(() => { if (!uid) message(web ? "Still not connected. Check your internet and Firebase setup, then reload." : hint); }, 10000);
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  db = getDatabase(app);
+  // Each tab is a separate player, so two tabs can be used for testing
+  await setPersistence(auth, browserSessionPersistence);
+  uid = (await signInAnonymously(auth)).user.uid;
+  onValue(ref(db, ".info/serverTimeOffset"), s => { offset = s.val() || 0; });
+  onValue(ref(db, ".info/connected"), s => { if (s.val() && activeCode) markOnline().catch(showError); });
+  renderEntry("Connected. Create a room or join with a code.");
+}
+
+async function markOnline() {
+  const online = at(`players/${uid}/online`);
+  await onDisconnect(online).set(false);
+  await set(online, true);
+}
+
+async function enterRoom(code) {
+  activeCode = code;
+  await markOnline();
+  window.home?.();               // stop any local game and its timer
+  localScreen.classList.add("hidden");
+  roomUnsub = onValue(at(), snap => {
+    if (!snap.exists()) { leaveRoom().then(() => message("Room closed.")); return; }
+    room = snap.val();
+    claimHost();
+    render();
+  }, showError);
+}
+
+async function createRoom() {
+  activeName = $("#mpName").value.trim() || "Player";
+  let code = "";
+  for (let i = 0; i < 5 && !code; i++) {
+    const c = String(Math.floor(100000 + Math.random() * 900000));
+    if (!(await get(ref(db, `rooms/${c}`))).exists()) code = c;
+  }
+  if (!code) throw new Error("Could not create a room. Try again.");
+  await set(ref(db, `rooms/${code}`), { host: uid, status: "lobby", createdAt: serverTimestamp(),
+    players: { [uid]: { name: activeName, score: 0, online: true } } });
+  await enterRoom(code);
+}
+
+async function joinRoom(code) {
+  activeName = $("#mpName").value.trim() || "Player";
+  if (!/^\d{6}$/.test(code)) throw new Error("Enter a valid 6-digit room code.");
+  const snap = await get(ref(db, `rooms/${code}`));
+  if (!snap.exists()) throw new Error("Room not found. Ask the host for the correct code.");
+  const r = snap.val(), mine = r.players?.[uid];
+  if (!mine) {
+    if (r.status !== "lobby") throw new Error("This game has already started.");
+    if (Object.keys(r.players || {}).length >= 10) throw new Error("This room is full (maximum 10 players).");
+  }
+  await set(ref(db, `rooms/${code}/players/${uid}`), { name: activeName, score: mine?.score || 0, online: true });
+  await enterRoom(code);
+}
+
+// If the host is gone, the first remaining player takes over
+function claimHost() {
+  const h = room.players?.[room.host];
+  if (h && (h.online || room.status === "lobby")) return;
+  const next = playerList().filter(([, p]) => p.online).map(([id]) => id).sort()[0];
+  if (next !== uid) return;
+  const old = room.host;
+  runTransaction(at("host"), cur => (cur === old ? uid : undefined)).catch(showError);
+}
+
+function state() {
+  const i = room.questionIndex, q = room.questions?.[i];
+  const answers = room.answers?.[i] || {}, winner = room.winners?.[i];
+  const online = playerList().filter(([, p]) => p.online);
+  const left = Math.max(0, Math.ceil((room.questionStartedAt + QUESTION_MS - now()) / 1000));
+  const allAnswered = online.length > 0 && online.every(([id]) => answers[id]);
+  return { i, q, mine: answers[uid], winner, left, over: !!winner || allAnswered || left === 0 };
+}
+
+function render() {
+  const players = playerList().sort((a, b) => (b[1].score || 0) - (a[1].score || 0));
+  const host = room.host === uid;
+  const rows = (lobby) => players.map(([id, p], n) => `<div class="player">${lobby ? "" : n + 1 + ". "}${safe(p.name)}${lobby ? "" : ` — <b>${p.score || 0}</b> pts`} ${id === room.host ? "👑" : ""}${id === uid ? " (you)" : ""}${p.online ? "" : " (offline)"}</div>`).join("");
+  const leave = `<p id="mpMessage" class="message" role="status"></p><button class="secondary" id="mpLeave">Leave room</button>`;
+
+  if (room.status === "lobby") {
+    const ready = players.filter(([, p]) => p.online).length >= 2;
+    mount.innerHTML = `<section class="panel stack">
+     <div class="meta"><span>Room code</span><span class="status">● Waiting for players</span></div>
+     <div class="room-code">${activeCode}</div>
+     <h3>Players (${players.length}/10)</h3><div class="player-list">${rows(true)}</div>
+     ${host ? `<label class="stack small">Quiz topic<select id="mpTopic">${Object.keys(bank).map(t => `<option ${t === selectedTopic ? "selected" : ""}>${safe(t)}</option>`).join("")}</select></label>
+       <button class="primary" id="mpStart" ${ready ? "" : "disabled"}>Start multiplayer game</button><p class="muted small">At least 2 players are required.</p>`
+       : `<p class="message">Waiting for the host to start…</p>`}
+     ${leave}</section>`;
+    if (host) {
+      $("#mpTopic").onchange = e => { selectedTopic = e.target.value; };
+      $("#mpStart").onclick = () => once(() => startGame($("#mpTopic").value));
+    }
+  } else if (room.status === "playing") {
+    const s = state();
+    if (!s.q) return;
+    const note = s.winner ? `${safe(room.players?.[s.winner]?.name || "A player")} got it first!`
+      : s.over ? "No one got it." : s.mine ? (s.mine.correct ? "Correct!" : "Wrong answer. Waiting for others…") : "Choose your answer!";
+    mount.innerHTML = `<section class="panel stack">
+     <div class="meta"><span>${safe(room.topic)} · Question ${s.i + 1}/${room.questions.length}</span><span class="timer">${s.left}s</span></div>
+     <h2 class="question">${safe(s.q.question)}</h2><p class="message">${note}</p>
+     <div class="grid">${s.q.options.map((o, n) => {
+       const cls = s.over && o === s.q.answer ? "correct" : s.mine?.selected === o && o !== s.q.answer ? "wrong" : "";
+       return `<button class="option ${cls}" data-choice="${n}" ${s.over || s.mine ? "disabled" : ""}>${String.fromCharCode(65 + n)}. ${safe(o)}</button>`;
+     }).join("")}</div>
+     <h3>Live scores</h3><div class="player-list">${rows(false)}</div>
+     ${leave}</section>`;
+    mount.querySelectorAll("[data-choice]").forEach(b => b.onclick = () => submitAnswer(Number(b.dataset.choice)).catch(showError));
+  } else {
+    mount.innerHTML = `<section class="panel stack"><h2>🏆 Final leaderboard</h2><div class="player-list">${rows(false)}</div>
+     ${host ? `<button id="mpAgain" class="primary">Play another round</button>` : `<p class="message">Waiting for the host…</p>`}${leave}</section>`;
+    if (host) $("#mpAgain").onclick = () => once(() => update(at(), { status: "lobby", questions: null, answers: null, winners: null }));
+  }
+  $("#mpLeave").onclick = () => leaveRoom().catch(showError);
+}
+
+async function startGame(topic) {
+  const questions = shuffle((bank[topic] || "").trim().split("\n")).slice(0, 15).map(line => {
+    const [question, answer, ...wrong] = line.split("|");
+    return { question, answer, options: shuffle([answer, ...wrong]) };
+  });
+  const changes = { status: "playing", topic, questions, questionIndex: 0, questionStartedAt: serverTimestamp(), answers: null, winners: null };
+  playerList().forEach(([id]) => { changes[`players/${id}/score`] = 0; });
+  await update(at(), changes);
+}
+
+async function submitAnswer(n) {
+  const s = state();
+  if (s.over || s.mine) return;
+  const selected = s.q.options[n], correct = selected === s.q.answer;
+  await set(at(`answers/${s.i}/${uid}`), { selected, correct });
+  if (!correct) return;
+  const result = await runTransaction(at(`winners/${s.i}`), cur => cur || uid);
+  if (result.committed && result.snapshot.val() === uid)
+    await runTransaction(at(`players/${uid}/score`), v => (v || 0) + 100);
+}
+
+// One clock for the whole game; only the host moves to the next question
+setInterval(() => {
+  if (room?.status !== "playing") { revealKey = ""; return; }
+  const s = state(), timerEl = $(".timer");
+  if (timerEl) timerEl.textContent = s.left + "s";
+  if (!s.over) return;
+  const key = activeCode + ":" + room.questionStartedAt;
+  if (revealKey !== key) { revealKey = key; revealSince = Date.now(); render(); return; }
+  if (room.host !== uid || Date.now() - revealSince < REVEAL_MS || busy) return;
+  once(() => s.i >= room.questions.length - 1
+    ? update(at(), { status: "finished" })
+    : update(at(), { questionIndex: s.i + 1, questionStartedAt: serverTimestamp() }));
+}, 250);
+
+async function leaveRoom() {
+  if (!activeCode) return;
+  const code = activeCode, others = playerList().filter(([id]) => id !== uid);
+  roomUnsub?.(); roomUnsub = null; room = null; activeCode = "";
+  localScreen.classList.remove("hidden");
+  renderEntry("Connected. Create a room or join with a code.");
+  const me = `rooms/${code}/players/${uid}`;
+  await onDisconnect(ref(db, me + "/online")).cancel();
+  await set(ref(db, others.length ? me : `rooms/${code}`), null);
+}
+
+connect().catch(showError);
+</script>
+
+</body>
+</html>
