@@ -412,28 +412,61 @@ async function enterRoom(code) {
 
 async function createRoom() {
   activeName = $("#mpName").value.trim() || "Player";
+
   let code = "";
   for (let i = 0; i < 5 && !code; i++) {
     const c = String(Math.floor(100000 + Math.random() * 900000));
     if (!(await get(ref(db, `rooms/${c}`))).exists()) code = c;
   }
+
   if (!code) throw new Error("Could not create a room. Try again.");
-  await set(ref(db, `rooms/${code}`), { host: uid, status: "lobby", createdAt: serverTimestamp(),
-    players: { [uid]: { name: activeName, score: 0, online: true } } });
+
+  await set(ref(db, `rooms/${code}`), {
+    host: uid,
+    status: "lobby",
+    createdAt: serverTimestamp(),
+    players: {
+      [uid]: {
+        name: activeName,
+        score: 0,
+        online: true,
+        avatarId: selectedAvatar
+      }
+    }
+  });
+
   await enterRoom(code);
 }
 
 async function joinRoom(code) {
+async function joinRoom(code) {
   activeName = $("#mpName").value.trim() || "Player";
-  if (!/^\d{6}$/.test(code)) throw new Error("Enter a valid 6-digit room code.");
+
+  if (!/^\d{6}$/.test(code))
+    throw new Error("Enter a valid 6-digit room code.");
+
   const snap = await get(ref(db, `rooms/${code}`));
-  if (!snap.exists()) throw new Error("Room not found. Ask the host for the correct code.");
+
+  if (!snap.exists())
+    throw new Error("Room not found.");
+
   const r = snap.val(), mine = r.players?.[uid];
+
   if (!mine) {
-    if (r.status !== "lobby") throw new Error("This game has already started.");
-    if (Object.keys(r.players || {}).length >= 10) throw new Error("This room is full (maximum 10 players).");
+    if (r.status !== "lobby")
+      throw new Error("This game has already started.");
+
+    if (Object.keys(r.players || {}).length >= 10)
+      throw new Error("This room is full.");
   }
-  await set(ref(db, `rooms/${code}/players/${uid}`), { name: activeName, score: mine?.score || 0, online: true });
+
+  await set(ref(db, `rooms/${code}/players/${uid}`), {
+    name: activeName,
+    score: mine?.score || 0,
+    online: true,
+    avatarId: mine?.avatarId || selectedAvatar
+  });
+
   await enterRoom(code);
 }
 
@@ -459,7 +492,32 @@ function state() {
 function render() {
   const players = playerList().sort((a, b) => (b[1].score || 0) - (a[1].score || 0));
   const host = room.host === uid;
-  const rows = (lobby) => players.map(([id, p], n) => `<div class="player">${lobby ? "" : n + 1 + ". "}${safe(p.name)}${lobby ? "" : ` — <b>${p.score || 0}</b> pts`} ${id === room.host ? "👑" : ""}${id === uid ? " (you)" : ""}${p.online ? "" : " (offline)"}</div>`).join("");
+  const avatarChoices = {
+  warrior: "🛡️",
+  anime: "🌸",
+  cartoon: "😎",
+  animal: "🐺",
+  robot: "🤖",
+  fantasy: "🧙",
+  ninja: "🥷",
+  dragon: "🐉",
+  cat: "🐱",
+  fox: "🦊",
+  knight: "⚔️",
+  crown: "👑"
+};
+
+const rows = (lobby) => players.map(([id, p], n) =>
+  `<div class="player">
+    <span>${avatarChoices[p.avatarId] || "🙂"}</span>
+    ${lobby ? "" : n + 1 + ". "}
+    ${safe(p.name)}
+    ${lobby ? "" : ` — <b>${p.score || 0}</b> pts`}
+    ${id === room.host ? "👑" : ""}
+    ${id === uid ? " (you)" : ""}
+    ${p.online ? "" : " (offline)"}
+  </div>`
+).join("");
   const leave = `<p id="mpMessage" class="message" role="status"></p><button class="secondary" id="mpLeave">Leave room</button>`;
 
   if (room.status === "lobby") {
