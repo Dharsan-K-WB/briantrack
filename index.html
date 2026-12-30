@@ -337,7 +337,7 @@ const QUESTION_MS = 15000, REVEAL_MS = 3000;
 const mount = document.getElementById("multiplayer");
 const localScreen = document.getElementById("screen");
 const bank = window.BRIANTRACK_BANK || {};
-let db, uid, activeCode = "", activeName = "", roomUnsub = null, room = null;
+let db, uid, activeCode = "", activeName = "", selectedAvatar = "warrior", roomUnsub = null, room = null;
 let offset = 0, revealSince = 0, revealKey = "", selectedTopic = "", busy = false;
 
 const safe = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
